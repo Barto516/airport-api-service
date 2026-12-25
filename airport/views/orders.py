@@ -1,5 +1,10 @@
 from django.db.models import QuerySet
 from django.utils import timezone
+from drf_spectacular.utils import (
+    OpenApiResponse,
+    extend_schema,
+    extend_schema_view,
+)
 from rest_framework import mixins, serializers, viewsets
 
 from airport.models import Order
@@ -7,6 +12,20 @@ from airport.serializers.orders import OrderReadSerializer, OrderSerializer
 from core.exceptions import Conflict
 
 
+@extend_schema_view(
+    list=extend_schema(description="Your orders, the newest first."),
+    retrieve=extend_schema(description="One of your orders."),
+    create=extend_schema(
+        description="Book up to 20 seats, also on different flights."
+    ),
+    destroy=extend_schema(
+        description="Cancel your order. Its seats can be booked again.",
+        responses={
+            204: None,
+            409: OpenApiResponse(description="A flight has departed."),
+        },
+    ),
+)
 class OrderViewSet(
     mixins.ListModelMixin,
     mixins.RetrieveModelMixin,

@@ -1,5 +1,10 @@
 from django.db import IntegrityError
 from django.db.models import ProtectedError, QuerySet
+from drf_spectacular.utils import (
+    OpenApiResponse,
+    extend_schema,
+    extend_schema_view,
+)
 from rest_framework import serializers, viewsets
 from rest_framework.response import Response
 
@@ -7,6 +12,14 @@ from airport.permissions import IsAdminOrIfAuthenticatedReadOnly
 from core.exceptions import Conflict
 
 
+@extend_schema_view(
+    destroy=extend_schema(
+        responses={
+            204: None,
+            409: OpenApiResponse(description="The object is in use."),
+        }
+    )
+)
 class AdminManagedViewSet(viewsets.ModelViewSet):
     """Admins can change the data, other logged-in users can only read it."""
 

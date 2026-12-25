@@ -2,7 +2,7 @@ import django_filters
 from django.db.models import Q, QuerySet
 from django.utils import timezone
 
-from airport.models import Airplane, Airport, Flight, Route
+from airport.models import Airplane, AirplaneType, Airport, Flight, Route
 
 
 def filter_by_airport(queryset: QuerySet, airport: str, text: str) -> QuerySet:
@@ -15,10 +15,14 @@ def filter_by_airport(queryset: QuerySet, airport: str, text: str) -> QuerySet:
 
 class AirportFilter(django_filters.FilterSet):
     city = django_filters.CharFilter(
-        field_name="closest_big_city__name", lookup_expr="icontains"
+        field_name="closest_big_city__name",
+        lookup_expr="icontains",
+        label="Name of the city",
     )
     country = django_filters.CharFilter(
-        field_name="closest_big_city__country__name", lookup_expr="icontains"
+        field_name="closest_big_city__country__name",
+        lookup_expr="icontains",
+        label="Name of the country",
     )
 
     class Meta:
@@ -50,6 +54,10 @@ class RouteFilter(django_filters.FilterSet):
 
 
 class AirplaneFilter(django_filters.FilterSet):
+    airplane_type = django_filters.ModelChoiceFilter(
+        queryset=AirplaneType.objects.all(), label="Id of the airplane type"
+    )
+
     class Meta:
         model = Airplane
         fields = ("airplane_type",)

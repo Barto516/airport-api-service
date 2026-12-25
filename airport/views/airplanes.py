@@ -1,3 +1,4 @@
+from drf_spectacular.utils import extend_schema
 from rest_framework import status
 from rest_framework.decorators import action
 from rest_framework.request import Request
@@ -29,6 +30,7 @@ class AirplaneViewSet(AdminManagedViewSet):
     }
     filterset_class = AirplaneFilter
 
+    @extend_schema(request={"multipart/form-data": AirplaneImageSerializer})
     @action(methods=["POST"], detail=True, url_path="upload-image")
     def upload_image(self, request: Request, pk: str) -> Response:
         """Add or replace the image of the airplane."""
