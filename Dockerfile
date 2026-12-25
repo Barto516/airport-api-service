@@ -10,7 +10,9 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY . .
 
-RUN adduser --disabled-password --no-create-home --gecos "" django-user
+RUN adduser --disabled-password --no-create-home --gecos "" django-user \
+    && mkdir -p /vol/media \
+    && chown django-user:django-user /vol/media
 
 USER django-user
 

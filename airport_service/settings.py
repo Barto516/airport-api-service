@@ -46,6 +46,7 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    "django_filters",
     "rest_framework",
     "rest_framework_simplejwt.token_blacklist",
     "core",
@@ -153,6 +154,13 @@ USE_TZ = True
 STATIC_URL = "static/"
 
 
+# Uploaded images
+
+MEDIA_URL = "/media/"
+
+MEDIA_ROOT = os.environ.get("MEDIA_ROOT", BASE_DIR / "media")
+
+
 # Django REST Framework
 # https://www.django-rest-framework.org/api-guide/settings/
 
@@ -165,6 +173,20 @@ REST_FRAMEWORK = {
         "rest_framework.permissions.IsAuthenticated",
     ),
     "DEFAULT_PAGINATION_CLASS": "core.pagination.DefaultPagination",
+    "DEFAULT_FILTER_BACKENDS": (
+        "django_filters.rest_framework.DjangoFilterBackend",
+    ),
+    "DEFAULT_THROTTLE_CLASSES": (
+        "rest_framework.throttling.AnonRateThrottle",
+        "rest_framework.throttling.UserRateThrottle",
+    ),
+    "DEFAULT_THROTTLE_RATES": {
+        "anon": "20/minute",
+        "user": "100/minute",
+        "auth": "5/minute",
+    },
+    # Do not trust the X-Forwarded-For header, anyone can send a fake one
+    "NUM_PROXIES": 0,
 }
 
 
