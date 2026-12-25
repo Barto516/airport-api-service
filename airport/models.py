@@ -1,6 +1,6 @@
 from django.conf import settings
 from django.core.exceptions import ValidationError
-from django.core.validators import MinValueValidator
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.db.models import F, Q
 
@@ -98,10 +98,15 @@ class AirplaneType(models.Model):
 
 
 class Airplane(models.Model):
+    MAX_ROWS = 200
+    MAX_SEATS_IN_ROW = 20
+
     name = models.CharField(max_length=255)
-    rows = models.PositiveIntegerField(validators=[MinValueValidator(1)])
+    rows = models.PositiveIntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(MAX_ROWS)]
+    )
     seats_in_row = models.PositiveIntegerField(
-        validators=[MinValueValidator(1)]
+        validators=[MinValueValidator(1), MaxValueValidator(MAX_SEATS_IN_ROW)]
     )
     airplane_type = models.ForeignKey(
         AirplaneType, on_delete=models.PROTECT, related_name="airplanes"
