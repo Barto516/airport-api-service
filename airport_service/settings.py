@@ -45,7 +45,9 @@ INSTALLED_APPS = [
     "django.contrib.contenttypes",
     "django.contrib.sessions",
     "django.contrib.messages",
+    "django.contrib.postgres",
     "django.contrib.staticfiles",
+    "axes",
     "django_filters",
     "rest_framework",
     "rest_framework_simplejwt.token_blacklist",
@@ -62,6 +64,7 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "axes.middleware.AxesMiddleware",
 ]
 
 ROOT_URLCONF = "airport_service.urls"
@@ -102,6 +105,25 @@ DATABASES = {
 # Custom user model with email instead of username
 
 AUTH_USER_MODEL = "user.User"
+
+
+# Login attempt limit (django-axes)
+# https://django-axes.readthedocs.io/
+
+AUTHENTICATION_BACKENDS = [
+    "axes.backends.AxesStandaloneBackend",
+    "django.contrib.auth.backends.ModelBackend",
+]
+
+AXES_FAILURE_LIMIT = 5
+
+AXES_COOLOFF_TIME = timedelta(minutes=15)
+
+AXES_LOCKOUT_PARAMETERS = [["username", "ip_address"]]
+
+AXES_RESET_ON_SUCCESS = True
+
+AXES_USERNAME_CALLABLE = "core.security.get_login_email"
 
 
 # Password validation
