@@ -1,0 +1,83 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      db:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: airport
+          POSTGRES_USER: airport
+          POSTGRES_PASSWORD: ci-only-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U airport"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DJANGO_SECRET_KEY: ci-only-value-not-used-anywhere-else-1234567890
+      DJANGO_DEBUG: "True"
+      POSTGRES_DB: airport
+      POSTGRES_USER: airport
+      POSTGRES_PASSWORD: ci-only-password
+      POSTGRES_HOST: localhost
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+      - name: Install requirements
+        run: pip install -r requirements-dev.txt
+      - name: Check code style
+        run: flake8
+      - name: Check migrations
+        run: python manage.py makemigrations --check --dry-run
+      - name: Run tests
+        run: python manage.py test
+
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+      # CVE-2026-137940 is a crash in Pillow's ImageMath, which this project
+      # does not use. There is no fixed version yet. When Pillow newer than
+      # 13.0.0 is released, update it and remove the exception.
+      - name: Check dependencies for known vulnerabilities
+        run: |
+          pip install pip-audit==2.10.1
+          pip-audit -r requirements.txt --ignore-vuln CVE-2026-137940
+
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Start the project as described in README
+        run: |
+          cp .env.sample .env
+          docker compose up --build --detach
+      - name: Wait for the API
+        run: >-
+          curl --silent --show-error --fail --output /dev/null
+          --retry 30 --retry-delay 2 --retry-all-errors
+          http://127.0.0.1:8000/api/doc/swagger/
+      - name: Create demo data
+        run: docker compose exec -T app python manage.py create_demo_data
+      - name: Show logs after a failure
+        if: failure()
+        run: docker compose logs
