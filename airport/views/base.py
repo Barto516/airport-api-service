@@ -1,4 +1,4 @@
-from django.db.models import ProtectedError
+from django.db.models import ProtectedError, QuerySet
 from rest_framework import serializers, status, viewsets
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -14,6 +14,12 @@ class AdminManagedViewSet(viewsets.ModelViewSet):
 
     def get_serializer_class(self) -> type[serializers.BaseSerializer]:
         return self.action_serializers.get(self.action, self.serializer_class)
+
+    def filter_queryset(self, queryset: QuerySet) -> QuerySet:
+        if self.action != "list":
+            return queryset
+
+        return super().filter_queryset(queryset)
 
     def destroy(self, request: Request, *args, **kwargs) -> Response:
         try:

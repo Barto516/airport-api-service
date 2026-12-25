@@ -1,3 +1,4 @@
+from airport.filters import AirportFilter
 from airport.models import Airport, City, Country
 from airport.serializers.locations import (
     AirportReadSerializer,
@@ -30,3 +31,4 @@ class AirportViewSet(AdminManagedViewSet):
         "list": AirportReadSerializer,
         "retrieve": AirportReadSerializer,
     }
+    filterset_class = AirportFilter

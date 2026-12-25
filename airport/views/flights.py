@@ -1,5 +1,6 @@
 from django.db.models import Count, F, QuerySet
 
+from airport.filters import FlightFilter
 from airport.models import Flight
 from airport.serializers.flights import (
     FlightDetailSerializer,
@@ -16,6 +17,7 @@ class FlightViewSet(AdminManagedViewSet):
         "list": FlightListSerializer,
         "retrieve": FlightDetailSerializer,
     }
+    filterset_class = FlightFilter
 
     def get_queryset(self) -> QuerySet[Flight]:
         queryset = super().get_queryset()

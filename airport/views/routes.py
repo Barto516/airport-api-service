@@ -1,3 +1,4 @@
+from airport.filters import RouteFilter
 from airport.models import Route
 from airport.serializers.routes import (
     RouteDetailSerializer,
@@ -17,3 +18,4 @@ class RouteViewSet(AdminManagedViewSet):
         "list": RouteListSerializer,
         "retrieve": RouteDetailSerializer,
     }
+    filterset_class = RouteFilter
