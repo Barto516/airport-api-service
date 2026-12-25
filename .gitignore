@@ -1,0 +1,23 @@
+# Virtual environment and secrets
+venv/
+.venv/
+.env
+
+# Python
+__pycache__/
+*.pyc
+
+# Databases
+*.sqlite3
+*.sqlite
+*.db3
+
+# Uploaded and collected files
+media/
+staticfiles/
+
+# IDE and OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
