@@ -35,6 +35,7 @@ class AirplaneReadSerializer(AirplaneSerializer):
 
 class AirplaneImageSerializer(serializers.ModelSerializer):
     MAX_SIZE_MB = 5
+    FORMATS = ("JPEG", "PNG", "WEBP")
 
     class Meta:
         model = Airplane
@@ -45,6 +46,11 @@ class AirplaneImageSerializer(serializers.ModelSerializer):
         if image.size > self.MAX_SIZE_MB * 1024 * 1024:
             raise serializers.ValidationError(
                 f"The image cannot be larger than {self.MAX_SIZE_MB} MB."
+            )
+        # The extension can be fake, so check what is really inside
+        if image.image.format not in self.FORMATS:
+            raise serializers.ValidationError(
+                "The image must be a JPEG, PNG or WebP file."
             )
 
         return image
