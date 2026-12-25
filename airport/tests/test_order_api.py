@@ -3,7 +3,6 @@ from datetime import timedelta
 from django.urls import reverse
 from django.utils import timezone
 from rest_framework import serializers, status
-from rest_framework.test import APITestCase
 
 from airport.models import Order, Ticket
 from airport.serializers.orders import OrderSerializer
@@ -15,6 +14,7 @@ from airport.tests.samples import (
     sample_ticket,
     sample_user,
 )
+from core.tests.base import ApiTestCase
 
 ORDERS_URL = reverse("airport:order-list")
 
@@ -23,7 +23,7 @@ def order_url(order: Order) -> str:
     return reverse("airport:order-detail", args=[order.id])
 
 
-class OrderApiTests(APITestCase):
+class OrderApiTests(ApiTestCase):
     def setUp(self) -> None:
         self.user = sample_user()
         self.other_user = sample_user("other@airport.com")

@@ -3,7 +3,6 @@ from datetime import timedelta
 from django.urls import reverse
 from rest_framework import status
 from rest_framework.response import Response
-from rest_framework.test import APITestCase
 
 from airport.models import (
     Airplane,
@@ -26,6 +25,7 @@ from airport.tests.samples import (
     sample_ticket,
     sample_user,
 )
+from core.tests.base import ApiTestCase
 
 MODELS = (
     Country,
@@ -48,7 +48,7 @@ def detail_url(instance: object) -> str:
     return reverse(name, args=[instance.pk])
 
 
-class AccessTests(APITestCase):
+class AccessTests(ApiTestCase):
     def setUp(self) -> None:
         self.flight = sample_flight()
         sample_crew()
@@ -86,7 +86,7 @@ class AccessTests(APITestCase):
                     self.assertEqual(response.status_code, expected)
 
 
-class AdminApiTests(APITestCase):
+class AdminApiTests(ApiTestCase):
     def setUp(self) -> None:
         self.client.force_authenticate(sample_user(is_staff=True))
 
@@ -247,7 +247,7 @@ class AdminApiTests(APITestCase):
                     )
 
 
-class SoldSeatsTests(APITestCase):
+class SoldSeatsTests(ApiTestCase):
     def setUp(self) -> None:
         self.client.force_authenticate(sample_user(is_staff=True))
         self.airplane = sample_airplane(rows=10, seats_in_row=6)
@@ -285,7 +285,7 @@ class SoldSeatsTests(APITestCase):
                 self.assertEqual(response.status_code, expected)
 
 
-class ReadApiTests(APITestCase):
+class ReadApiTests(ApiTestCase):
     def setUp(self) -> None:
         self.user = sample_user()
         self.client.force_authenticate(self.user)
@@ -306,6 +306,7 @@ class ReadApiTests(APITestCase):
                 "seats_in_row": 6,
                 "capacity": 60,
                 "airplane_type": "Boeing 787",
+                "image": None,
             },
         )
 

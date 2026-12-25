@@ -1,7 +1,8 @@
 from django.contrib.auth import get_user_model
 from django.urls import reverse
 from rest_framework import status
-from rest_framework.test import APITestCase
+
+from core.tests.base import ApiTestCase
 
 REGISTER_URL = reverse("user:register")
 PROFILE_URL = reverse("user:profile")
@@ -15,7 +16,7 @@ PASSWORD = "Sky-high-2026"
 NEW_PASSWORD = "Runway-27-left"
 
 
-class RegistrationTests(APITestCase):
+class RegistrationTests(ApiTestCase):
     def test_register_user(self) -> None:
         response = self.client.post(
             REGISTER_URL,
@@ -70,7 +71,7 @@ class RegistrationTests(APITestCase):
         self.assertFalse(get_user_model().objects.exists())
 
 
-class TokenTests(APITestCase):
+class TokenTests(ApiTestCase):
     def setUp(self) -> None:
         self.user = get_user_model().objects.create_user(EMAIL, PASSWORD)
 
@@ -164,7 +165,7 @@ class TokenTests(APITestCase):
         )
 
 
-class ProfileTests(APITestCase):
+class ProfileTests(ApiTestCase):
     def setUp(self) -> None:
         self.user = get_user_model().objects.create_user(EMAIL, PASSWORD)
         self.client.force_authenticate(self.user)
