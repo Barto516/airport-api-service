@@ -1,17 +1,20 @@
 from django.db.models import QuerySet
+from django.utils import timezone
 from rest_framework import mixins, serializers, viewsets
 
 from airport.models import Order
 from airport.serializers.orders import OrderReadSerializer, OrderSerializer
+from core.exceptions import Conflict
 
 
 class OrderViewSet(
     mixins.ListModelMixin,
     mixins.RetrieveModelMixin,
     mixins.CreateModelMixin,
+    mixins.DestroyModelMixin,
     viewsets.GenericViewSet,
 ):
-    """Every logged-in user can create orders and see only their own."""
+    """Every logged-in user can create, see and cancel only their orders."""
 
     queryset = Order.objects.prefetch_related(
         "tickets__flight__route__source",
@@ -31,3 +34,13 @@ class OrderViewSet(
 
     def perform_create(self, serializer: OrderSerializer) -> None:
         serializer.save(user=self.request.user)
+
+    def perform_destroy(self, order: Order) -> None:
+        if order.tickets.filter(
+            flight__departure_time__lte=timezone.now()
+        ).exists():
+            raise Conflict(
+                "An order with a departed flight cannot be cancelled."
+            )
+
+        order.delete()
