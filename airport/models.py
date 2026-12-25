@@ -125,6 +125,14 @@ class Airplane(models.Model):
     def capacity(self) -> int:
         return self.rows * self.seats_in_row
 
+    def clean(self) -> None:
+        if self.pk and self.rows and self.seats_in_row:
+            sold_tickets = Ticket.objects.filter(flight__airplane=self)
+            if sold_tickets.without_seat_in(self).exists():
+                raise ValidationError(
+                    "Some tickets are already sold for the removed seats."
+                )
+
     def __str__(self) -> str:
         return self.name
 
@@ -168,6 +176,13 @@ class Flight(models.Model):
             )
         ]
 
+    def clean(self) -> None:
+        if self.pk and self.airplane_id:
+            if self.tickets.without_seat_in(self.airplane).exists():
+                raise ValidationError(
+                    {"airplane": "It is too small for the sold tickets."}
+                )
+
     def __str__(self) -> str:
         return f"{self.route} ({self.departure_time:%Y-%m-%d %H:%M})"
 
@@ -187,6 +202,13 @@ class Order(models.Model):
         return f"Order #{self.pk}"
 
 
+class TicketQuerySet(models.QuerySet):
+    def without_seat_in(self, airplane: Airplane) -> "TicketQuerySet":
+        return self.filter(
+            Q(row__gt=airplane.rows) | Q(seat__gt=airplane.seats_in_row)
+        )
+
+
 class Ticket(models.Model):
     row = models.PositiveIntegerField(validators=[MinValueValidator(1)])
     seat = models.PositiveIntegerField(validators=[MinValueValidator(1)])
@@ -196,6 +218,8 @@ class Ticket(models.Model):
     order = models.ForeignKey(
         Order, on_delete=models.CASCADE, related_name="tickets"
     )
+
+    objects = TicketQuerySet.as_manager()
 
     class Meta:
         ordering = ("row", "seat")
@@ -211,27 +235,21 @@ class Ticket(models.Model):
             ),
         ]
 
-    @staticmethod
-    def validate_seat(
-        row: int,
-        seat: int,
-        airplane: Airplane,
-        error_class: type[Exception] = ValidationError,
-    ) -> None:
+    def clean(self) -> None:
+        if not self.flight_id or self.row is None or self.seat is None:
+            return
+
+        airplane = self.flight.airplane
         errors = {}
         for field, value, limit in (
-            ("row", row, airplane.rows),
-            ("seat", seat, airplane.seats_in_row),
+            ("row", self.row, airplane.rows),
+            ("seat", self.seat, airplane.seats_in_row),
         ):
             if not 1 <= value <= limit:
                 errors[field] = f"The {field} must be between 1 and {limit}."
 
         if errors:
-            raise error_class(errors)
-
-    def clean(self) -> None:
-        if self.flight_id and self.row is not None and self.seat is not None:
-            self.validate_seat(self.row, self.seat, self.flight.airplane)
+            raise ValidationError(errors)
 
     def __str__(self) -> str:
         return f"Row {self.row}, seat {self.seat}"

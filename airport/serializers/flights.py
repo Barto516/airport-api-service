@@ -2,11 +2,12 @@ from rest_framework import serializers
 
 from airport.models import Flight, Ticket
 from airport.serializers.airplanes import AirplaneReadSerializer
+from airport.serializers.base import ModelCleanSerializer
 from airport.serializers.crew import CrewSerializer
 from airport.serializers.routes import RouteDetailSerializer
 
 
-class FlightSerializer(serializers.ModelSerializer):
+class FlightSerializer(ModelCleanSerializer):
     class Meta:
         model = Flight
         fields = (
@@ -19,6 +20,7 @@ class FlightSerializer(serializers.ModelSerializer):
         )
 
     def validate(self, attrs: dict) -> dict:
+        attrs = super().validate(attrs)
         departure_time = attrs.get(
             "departure_time", getattr(self.instance, "departure_time", None)
         )

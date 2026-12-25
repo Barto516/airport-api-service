@@ -1,6 +1,7 @@
 from rest_framework import serializers
 
 from airport.models import Airplane, AirplaneType
+from airport.serializers.base import ModelCleanSerializer
 
 
 class AirplaneTypeSerializer(serializers.ModelSerializer):
@@ -9,7 +10,7 @@ class AirplaneTypeSerializer(serializers.ModelSerializer):
         fields = ("id", "name")
 
 
-class AirplaneSerializer(serializers.ModelSerializer):
+class AirplaneSerializer(ModelCleanSerializer):
     class Meta:
         model = Airplane
         fields = (
