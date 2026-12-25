@@ -19,20 +19,13 @@ class FlightSerializer(ModelCleanSerializer):
             "crew",
         )
 
-    def validate(self, attrs: dict) -> dict:
-        attrs = super().validate(attrs)
-        departure_time = attrs.get(
-            "departure_time", getattr(self.instance, "departure_time", None)
-        )
-        arrival_time = attrs.get(
-            "arrival_time", getattr(self.instance, "arrival_time", None)
-        )
-        if arrival_time <= departure_time:
-            raise serializers.ValidationError(
-                {"arrival_time": "Arrival must be later than departure."}
-            )
+    def check_instance(self, instance: Flight, attrs: dict) -> None:
+        super().check_instance(instance, attrs)
+        crew = attrs.get("crew")
+        if crew is None and self.instance:
+            crew = self.instance.crew.all()
 
-        return attrs
+        instance.validate_crew(crew or [])
 
 
 class FlightListSerializer(serializers.ModelSerializer):

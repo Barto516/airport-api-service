@@ -1,7 +1,11 @@
+from collections.abc import Iterable
+from datetime import datetime
 from pathlib import Path
 from uuid import uuid4
 
 from django.conf import settings
+from django.contrib.postgres.constraints import ExclusionConstraint
+from django.contrib.postgres.fields import DateTimeRangeField, RangeOperators
 from django.core.exceptions import ValidationError
 from django.core.validators import (
     FileExtensionValidator,
@@ -9,7 +13,7 @@ from django.core.validators import (
     MinValueValidator,
 )
 from django.db import models
-from django.db.models import F, Q
+from django.db.models import F, Func, Q
 from django.utils.text import slugify
 
 
@@ -91,6 +95,12 @@ class Route(models.Model):
             ),
         ]
 
+    def clean(self) -> None:
+        if self.source_id and self.source_id == self.destination_id:
+            raise ValidationError(
+                {"destination": "Choose an airport other than the source."}
+            )
+
     def __str__(self) -> str:
         return f"{self.source.name} - {self.destination.name}"
 
@@ -171,6 +181,15 @@ class Crew(models.Model):
         return self.full_name
 
 
+class FlightQuerySet(models.QuerySet):
+    def overlapping(
+        self, departure_time: datetime, arrival_time: datetime
+    ) -> "FlightQuerySet":
+        return self.filter(
+            departure_time__lt=arrival_time, arrival_time__gt=departure_time
+        )
+
+
 class Flight(models.Model):
     route = models.ForeignKey(
         Route, on_delete=models.PROTECT, related_name="flights"
@@ -182,6 +201,8 @@ class Flight(models.Model):
     arrival_time = models.DateTimeField()
     crew = models.ManyToManyField(Crew, related_name="flights", blank=True)
 
+    objects = FlightQuerySet.as_manager()
+
     class Meta:
         ordering = ("departure_time",)
         constraints = [
@@ -191,15 +212,54 @@ class Flight(models.Model):
                 violation_error_message=(
                     "Arrival time must be later than departure time."
                 ),
-            )
+            ),
+            ExclusionConstraint(
+                name="airplane_on_one_flight_at_a_time",
+                expressions=[
+                    ("airplane", RangeOperators.EQUAL),
+                    (
+                        Func(
+                            "departure_time",
+                            "arrival_time",
+                            function="TSTZRANGE",
+                            output_field=DateTimeRangeField(),
+                        ),
+                        RangeOperators.OVERLAPS,
+                    ),
+                ],
+                violation_error_message=(
+                    "This airplane is already on another flight at this time."
+                ),
+            ),
         ]
 
     def clean(self) -> None:
+        if self.departure_time and self.arrival_time:
+            if self.arrival_time <= self.departure_time:
+                raise ValidationError(
+                    {"arrival_time": "Arrival must be later than departure."}
+                )
+
         if self.pk and self.airplane_id:
             if self.tickets.without_seat_in(self.airplane).exists():
                 raise ValidationError(
                     {"airplane": "It is too small for the sold tickets."}
                 )
+
+    def validate_crew(self, crew: Iterable[Crew]) -> None:
+        """Check that nobody from the crew is on another flight then."""
+        other_flights = Flight.objects.overlapping(
+            self.departure_time, self.arrival_time
+        ).exclude(pk=self.pk)
+        busy_crew = Crew.objects.filter(
+            pk__in=[member.pk for member in crew], flights__in=other_flights
+        ).distinct()
+
+        if busy_crew:
+            names = ", ".join(member.full_name for member in busy_crew)
+            raise ValidationError(
+                {"crew": f"Already on another flight at this time: {names}."}
+            )
 
     def __str__(self) -> str:
         return f"{self.route} ({self.departure_time:%Y-%m-%d %H:%M})"

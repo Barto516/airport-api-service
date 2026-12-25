@@ -1,9 +1,10 @@
+from django.db import IntegrityError
 from django.db.models import ProtectedError, QuerySet
-from rest_framework import serializers, status, viewsets
-from rest_framework.request import Request
+from rest_framework import serializers, viewsets
 from rest_framework.response import Response
 
 from airport.permissions import IsAdminOrIfAuthenticatedReadOnly
+from core.exceptions import Conflict
 
 
 class AdminManagedViewSet(viewsets.ModelViewSet):
@@ -21,11 +22,10 @@ class AdminManagedViewSet(viewsets.ModelViewSet):
 
         return super().filter_queryset(queryset)
 
-    def destroy(self, request: Request, *args, **kwargs) -> Response:
-        try:
-            return super().destroy(request, *args, **kwargs)
-        except ProtectedError:
-            return Response(
-                {"detail": "This object is in use and cannot be deleted."},
-                status=status.HTTP_409_CONFLICT,
-            )
+    def handle_exception(self, exc: Exception) -> Response:
+        if isinstance(exc, ProtectedError):
+            exc = Conflict("This object is in use and cannot be deleted.")
+        elif isinstance(exc, IntegrityError):
+            exc = Conflict()
+
+        return super().handle_exception(exc)

@@ -1,25 +1,14 @@
 from rest_framework import serializers
 
 from airport.models import Route
+from airport.serializers.base import ModelCleanSerializer
 from airport.serializers.locations import AirportReadSerializer
 
 
-class RouteSerializer(serializers.ModelSerializer):
+class RouteSerializer(ModelCleanSerializer):
     class Meta:
         model = Route
         fields = ("id", "source", "destination", "distance")
-
-    def validate(self, attrs: dict) -> dict:
-        source = attrs.get("source", getattr(self.instance, "source", None))
-        destination = attrs.get(
-            "destination", getattr(self.instance, "destination", None)
-        )
-        if source == destination:
-            raise serializers.ValidationError(
-                {"destination": "Choose an airport other than the source."}
-            )
-
-        return attrs
 
 
 class RouteListSerializer(serializers.ModelSerializer):

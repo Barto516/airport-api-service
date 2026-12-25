@@ -1,11 +1,12 @@
 from copy import copy
 
 from django.core.exceptions import ValidationError as DjangoValidationError
+from django.db.models import Model, UniqueConstraint
 from rest_framework import serializers
 
 
 class ModelCleanSerializer(serializers.ModelSerializer):
-    """Apply the rules from the model's clean() method also in the API."""
+    """Apply the rules defined in the model also in the API."""
 
     def validate(self, attrs: dict) -> dict:
         attrs = super().validate(attrs)
@@ -18,10 +19,17 @@ class ModelCleanSerializer(serializers.ModelSerializer):
                 setattr(instance, name, value)
 
         try:
-            instance.clean()
+            self.check_instance(instance, attrs)
         except DjangoValidationError as error:
             raise serializers.ValidationError(
                 serializers.as_serializer_error(error)
             )
 
         return attrs
+
+    def check_instance(self, instance: Model, attrs: dict) -> None:
+        instance.clean()
+        for constraint in instance._meta.constraints:
+            # Unique constraints are already checked by the serializer
+            if not isinstance(constraint, UniqueConstraint):
+                constraint.validate(type(instance), instance)

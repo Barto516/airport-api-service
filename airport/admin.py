@@ -1,3 +1,4 @@
+from django import forms
 from django.contrib import admin
 
 from airport.models import (
@@ -62,8 +63,25 @@ class CrewAdmin(admin.ModelAdmin):
     search_fields = ("first_name", "last_name")
 
 
+class FlightForm(forms.ModelForm):
+    def clean(self) -> dict:
+        data = super().clean()
+        if all(
+            data.get(field)
+            for field in ("departure_time", "arrival_time", "crew")
+        ):
+            Flight(
+                pk=self.instance.pk,
+                departure_time=data["departure_time"],
+                arrival_time=data["arrival_time"],
+            ).validate_crew(data["crew"])
+
+        return data
+
+
 @admin.register(Flight)
 class FlightAdmin(admin.ModelAdmin):
+    form = FlightForm
     list_display = ("route", "airplane", "departure_time", "arrival_time")
     list_select_related = ("route__source", "route__destination", "airplane")
     list_filter = ("departure_time", "airplane")
