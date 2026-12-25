@@ -247,6 +247,44 @@ class AdminApiTests(APITestCase):
                     )
 
 
+class SoldSeatsTests(APITestCase):
+    def setUp(self) -> None:
+        self.client.force_authenticate(sample_user(is_staff=True))
+        self.airplane = sample_airplane(rows=10, seats_in_row=6)
+        self.flight = sample_flight(airplane=self.airplane)
+        sample_ticket(
+            self.flight, sample_user("buyer@airport.com"), row=8, seat=4
+        )
+
+    def test_airplane_cannot_lose_sold_seats(self) -> None:
+        for changes in ({"rows": 7}, {"seats_in_row": 3}):
+            with self.subTest(changes):
+                response = self.client.patch(
+                    detail_url(self.airplane), changes
+                )
+                self.assertEqual(
+                    response.status_code, status.HTTP_400_BAD_REQUEST
+                )
+
+        allowed = self.client.patch(
+            detail_url(self.airplane), {"rows": 8, "seats_in_row": 4}
+        )
+        self.assertEqual(allowed.status_code, status.HTTP_200_OK)
+
+    def test_flight_cannot_get_too_small_airplane(self) -> None:
+        for size, expected in (
+            ({"rows": 7}, status.HTTP_400_BAD_REQUEST),
+            ({"seats_in_row": 3}, status.HTTP_400_BAD_REQUEST),
+            ({"rows": 8, "seats_in_row": 4}, status.HTTP_200_OK),
+        ):
+            with self.subTest(size):
+                response = self.client.patch(
+                    detail_url(self.flight),
+                    {"airplane": sample_airplane(**size).id},
+                )
+                self.assertEqual(response.status_code, expected)
+
+
 class ReadApiTests(APITestCase):
     def setUp(self) -> None:
         self.user = sample_user()
