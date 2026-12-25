@@ -1,8 +1,16 @@
+from pathlib import Path
+from uuid import uuid4
+
 from django.conf import settings
 from django.core.exceptions import ValidationError
-from django.core.validators import MaxValueValidator, MinValueValidator
+from django.core.validators import (
+    FileExtensionValidator,
+    MaxValueValidator,
+    MinValueValidator,
+)
 from django.db import models
 from django.db.models import F, Q
+from django.utils.text import slugify
 
 
 class Country(models.Model):
@@ -97,6 +105,11 @@ class AirplaneType(models.Model):
         return self.name
 
 
+def airplane_image_path(airplane: "Airplane", filename: str) -> str:
+    extension = Path(filename).suffix.lower()
+    return f"uploads/airplanes/{slugify(airplane.name)}-{uuid4()}{extension}"
+
+
 class Airplane(models.Model):
     MAX_ROWS = 200
     MAX_SEATS_IN_ROW = 20
@@ -110,6 +123,11 @@ class Airplane(models.Model):
     )
     airplane_type = models.ForeignKey(
         AirplaneType, on_delete=models.PROTECT, related_name="airplanes"
+    )
+    image = models.ImageField(
+        upload_to=airplane_image_path,
+        blank=True,
+        validators=[FileExtensionValidator(("jpg", "jpeg", "png", "webp"))],
     )
 
     class Meta:
