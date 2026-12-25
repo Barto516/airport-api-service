@@ -9,6 +9,7 @@ from airport.views.locations import (
     CityViewSet,
     CountryViewSet,
 )
+from airport.views.orders import OrderViewSet
 from airport.views.routes import RouteViewSet
 
 router = routers.DefaultRouter()
@@ -20,6 +21,7 @@ router.register("airplane-types", AirplaneTypeViewSet)
 router.register("airplanes", AirplaneViewSet)
 router.register("crew", CrewViewSet)
 router.register("flights", FlightViewSet)
+router.register("orders", OrderViewSet)
 
 urlpatterns = [path("", include(router.urls))]
 
