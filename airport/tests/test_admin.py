@@ -3,8 +3,9 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 
-from airport.models import Order, Ticket
+from airport.models import Flight, Order, Ticket
 from airport.tests.samples import (
+    sample_airplane,
     sample_airport,
     sample_crew,
     sample_flight,
@@ -48,13 +49,34 @@ class AdminTests(TestCase):
             self.client.get(url)
 
         for number in range(5):
-            sample_flight(
-                sample_route(sample_airport(f"Airport {number}")),
-                self.flight.airplane,
-            )
+            sample_flight(sample_route(sample_airport(f"Airport {number}")))
 
         with self.assertNumQueries(6):
             self.client.get(url)
+
+    def test_flight_with_busy_airplane_or_crew_is_not_saved(self) -> None:
+        self.flight.crew.add(self.crew)
+        url = reverse("admin:airport_flight_add")
+        payload = {
+            "route": self.flight.route.id,
+            "airplane": sample_airplane().id,
+            "crew": [sample_crew("Bessie", "Coleman").id],
+            "departure_time_0": "2030-06-01",
+            "departure_time_1": "11:00",
+            "arrival_time_0": "2030-06-01",
+            "arrival_time_1": "12:00",
+        }
+
+        busy_airplane = self.client.post(
+            url, {**payload, "airplane": self.flight.airplane.id}
+        )
+        busy_crew = self.client.post(url, {**payload, "crew": [self.crew.id]})
+        self.assertContains(busy_airplane, "already on another flight")
+        self.assertContains(busy_crew, "Amelia Earhart")
+        self.assertEqual(Flight.objects.count(), 1)
+
+        self.client.post(url, payload)
+        self.assertEqual(Flight.objects.count(), 2)
 
     def test_order_with_wrong_seat_is_not_saved(self) -> None:
         def add_order(row: int, seat: int) -> None:

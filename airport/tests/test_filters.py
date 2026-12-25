@@ -51,9 +51,8 @@ class FilterTests(ApiTestCase):
     def test_filter_routes_and_flights_by_airport_or_city(self) -> None:
         to_oslo = sample_route(self.chopin, self.gardermoen)
         to_warsaw = sample_route(self.gardermoen, self.chopin)
-        airplane = sample_airplane()
-        flight_to_oslo = sample_flight(to_oslo, airplane)
-        flight_to_warsaw = sample_flight(to_warsaw, airplane)
+        flight_to_oslo = sample_flight(to_oslo)
+        flight_to_warsaw = sample_flight(to_warsaw)
 
         for params, route, flight in (
             ({"source": "warsaw"}, to_oslo, flight_to_oslo),
@@ -93,7 +92,9 @@ class FilterTests(ApiTestCase):
         route = sample_route()
         tiny_airplane = sample_airplane(rows=1, seats_in_row=1)
         free = sample_flight(route, tiny_airplane)
-        full = sample_flight(route, tiny_airplane)
+        full = sample_flight(
+            route, tiny_airplane, DEPARTURE + timedelta(days=1)
+        )
         sample_ticket(full, self.user)
         departed = sample_flight(
             route, tiny_airplane, timezone.now() - timedelta(hours=1)

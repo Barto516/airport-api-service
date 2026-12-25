@@ -199,6 +199,40 @@ class OrderApiTests(ApiTestCase):
                 response.status_code, status.HTTP_405_METHOD_NOT_ALLOWED
             )
 
+    def test_cancelled_order_frees_the_seat(self) -> None:
+        order = sample_ticket(self.flight, self.user, row=3, seat=3).order
+
+        response = self.client.delete(order_url(order))
+
+        self.assertEqual(response.status_code, status.HTTP_204_NO_CONTENT)
+        self.assertFalse(Ticket.objects.exists())
+        self.client.force_authenticate(self.other_user)
+        bought = self.client.post(
+            ORDERS_URL, self.payload((3, 3)), format="json"
+        )
+        self.assertEqual(bought.status_code, status.HTTP_201_CREATED)
+
+    def test_order_with_departed_flight_cannot_be_cancelled(self) -> None:
+        order = sample_ticket(self.flight, self.user).order
+        departed_flight = sample_flight(
+            self.flight.route,
+            departure_time=timezone.now() - timedelta(minutes=1),
+        )
+        order.tickets.create(flight=departed_flight, row=1, seat=1)
+
+        response = self.client.delete(order_url(order))
+
+        self.assertEqual(response.status_code, status.HTTP_409_CONFLICT)
+        self.assertEqual(order.tickets.count(), 2)
+
+    def test_other_users_order_cannot_be_cancelled(self) -> None:
+        order = sample_ticket(self.flight, self.other_user).order
+
+        response = self.client.delete(order_url(order))
+
+        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+        self.assertTrue(Order.objects.filter(id=order.id).exists())
+
     def test_number_of_queries_does_not_grow(self) -> None:
         for number in range(5):
             flight = sample_flight(
